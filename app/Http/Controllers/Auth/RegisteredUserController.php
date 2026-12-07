@@ -45,9 +45,17 @@ class RegisteredUserController extends Controller
             $user->roles()->attach($role->id);
         });
 
-        return redirect()->route('login')->with(
+        // Solo toma en cuenta el tiempo de atención del cliente si está definido en .env
+        /*return redirect()->route('login')->with(
             'status',
             'Solicitud recibida con éxito, será atendida en un plazo de ' . config('newlogin.attention_time') . '.'
+        );*/
+
+        // Solo toma en cuenta el tiempo de atención del cliente si está definido, de lo contrario usa el valor por defecto de config/newlogin.php
+        return redirect()->route('login')->with(
+            'status',
+            'Solicitud recibida con éxito, será atendida en un plazo de '
+                .($client->client_attention_time ?: config('newlogin.attention_time')).'.'
         );
     }
 }

@@ -21,7 +21,7 @@
     <link href="{{ asset($assets . '/plugins/global/plugins.bundle.css') }}" rel="stylesheet" type="text/css" />
     <link href="{{ asset($assets . '/css/style.bundle.css') }}" rel="stylesheet" type="text/css" />
     <!--end::Global Stylesheets Bundle-->
-    <link href="{{ asset($assets . '/css/style.orange.css') }}" rel="stylesheet" type="text/css" />
+    {{-- <link href="{{ asset($assets . '/css/style.blue.css') }}" rel="stylesheet" type="text/css" /> --}}
     {{-- CSS de plugins solo para ciertas páginas: @push('styles') ... @endpush --}}
     @stack('styles')
 </head>
@@ -92,8 +92,9 @@
                                     data-kt-menu-placement="bottom-end">
                                     <div
                                         class="d-none d-md-flex flex-column align-items-end justify-content-center me-2 me-md-4">
-                                        <span class="text-dark fs-8 fw-bold lh-1 mb-1">{{ auth()->user()->full_name }}</span>
-                                        <span class="text-dark fs-8 opacity-75 fw-semibold lh-1">
+                                        <span
+                                            class="text-white fs-8 fw-bold lh-1 mb-1">{{ auth()->user()->full_name }}</span>
+                                        <span class="text-white fs-8 opacity-75 fw-semibold lh-1">
                                             {{ auth()->user()->client?->client_display ?? 'Administrador' }}
                                         </span>
                                     </div>
@@ -108,13 +109,15 @@
                                     <div class="menu-item px-3">
                                         <div class="menu-content d-flex align-items-center px-3">
                                             <div class="symbol symbol-50px me-5">
-                                                <img alt="Avatar" src="{{ asset($assets . '/media/avatars/300-1.jpg') }}" />
+                                                <img alt="Avatar"
+                                                    src="{{ asset($assets . '/media/avatars/300-1.jpg') }}" />
                                             </div>
                                             <div class="d-flex flex-column">
                                                 <div class="fw-bold d-flex align-items-center fs-5">
                                                     {{ auth()->user()->full_name }}
                                                 </div>
-                                                <span class="fw-semibold text-muted fs-7">{{ auth()->user()->email }}</span>
+                                                <span
+                                                    class="fw-semibold text-muted fs-7">{{ auth()->user()->email }}</span>
                                             </div>
                                         </div>
                                     </div>
@@ -122,6 +125,18 @@
                                     <div class="separator my-2"></div>
 
                                     {{-- Aquí irán "Mi perfil" y "Configuración" cuando exista ese módulo --}}
+                                    <!--begin::Menu item-->
+                                    <div class="menu-item px-5">
+                                        <a href="{{ route('admin.profile.show') }}" class="menu-link px-5">Mi
+                                            perfil</a>
+                                    </div>
+                                    <!--end::Menu item-->
+                                    {{-- Aquí irán "Mi institución" cuando exista ese módulo --}}
+                                    <div class="menu-item px-5">
+                                        <a href="{{ route('admin.institution') }}" class="menu-link px-5">Mi
+                                            institución</a>
+                                    </div>
+
                                     <div class="menu-item px-5">
                                         <form id="logout-form" action="{{ route('logout') }}" method="POST"
                                             style="display: none;">
@@ -192,6 +207,28 @@
                                             href="{{ route('admin.catalog.index') }}">
                                             <span class="menu-title">Catálogo
                                                 <span class="menu-desc">Libros autorizados</span>
+                                            </span>
+                                        </a>
+                                    </div>
+                                @endif
+
+                                @if (Route::has('admin.programs.index'))
+                                    <div class="menu-item me-0 me-lg-2">
+                                        <a class="menu-link py-3 {{ request()->routeIs('admin.programs.*') ? 'active' : '' }}"
+                                            href="{{ route('admin.programs.index') }}">
+                                            <span class="menu-title">Programas
+                                                <span class="menu-desc">Programas de estudios</span>
+                                            </span>
+                                        </a>
+                                    </div>
+                                @endif
+
+                                @if (Route::has('admin.repositories.index'))
+                                    <div class="menu-item me-0 me-lg-2">
+                                        <a class="menu-link py-3 {{ request()->routeIs('admin.repositories.*') ? 'active' : '' }}"
+                                            href="{{ route('admin.repositories.index') }}">
+                                            <span class="menu-title">Repositorio
+                                                <span class="menu-desc">Documentos propios</span>
                                             </span>
                                         </a>
                                     </div>

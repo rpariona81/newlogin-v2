@@ -2,21 +2,23 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/** Programa de estudios que ofrece un cliente (tabla t_offer_clients). */
 class OfferClient extends Model
 {
     use HasFactory, HasUuids;
 
     protected $table = 't_offer_clients';
 
-    // Corregido: en CI3 el fillable incluía 'career_related' (no existe en la tabla)
-    // y le faltaban 'knowledge_area' y 'career_id'.
+    // 'client_id' NO es asignable en masa a propósito: siempre se asigna de forma explícita
+    // con el cliente del administrador conectado.
     protected $fillable = [
-        'client_id',
         'career_offered_code',
         'career_offered',
         'level_offered',
@@ -33,5 +35,38 @@ class OfferClient extends Model
     public function career(): BelongsTo
     {
         return $this->belongsTo(Career::class, 'career_id');
+    }
+
+    public function scopeOfClient(Builder $query, string $clientId): Builder
+    {
+        return $query->where('client_id', $clientId);
+    }
+
+    public function scopeSearch(Builder $query, ?string $text): Builder
+    {
+        if (blank($text)) {
+            return $query;
+        }
+
+        $like = '%' . $text . '%';
+
+        return $query->where(function (Builder $q) use ($like) {
+            $q->where('career_offered', 'like', $like)
+                ->orWhere('career_offered_code', 'like', $like);
+        });
+    }
+
+    /** Código para mostrar: numéricos con ceros a la izquierda (como en CI3), el resto tal cual. */
+    protected function displayCode(): Attribute
+    {
+        return Attribute::get(function () {
+            $code = $this->career_offered_code;
+
+            if ($code === null || $code === '') {
+                return '—';
+            }
+
+            return ctype_digit($code) ? str_pad($code, 5, '0', STR_PAD_LEFT) : $code;
+        });
     }
 }

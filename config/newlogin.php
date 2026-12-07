@@ -6,4 +6,9 @@ return [
 
     // Carpeta dentro de /public donde están los assets de Metronic (plugins/, css/, js/)
     'assets_path' => env('ASSETS_PATH', 'v22'),
+
+    'repository' => [
+        'disk' => env('REPOSITORY_DISK', 'local'),   // disco PRIVADO donde se guardan los PDF
+        'max_mb' => env('REPOSITORY_MAX_MB', 50),    // tamaño máximo por archivo
+    ],
 ];

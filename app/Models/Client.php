@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -25,6 +26,11 @@ class Client extends Model
         'client_date_license',
         'client_weburl',
         'client_subdomain',
+        'client_phone',
+        'client_country',
+        'client_communication',
+        'client_max_users',
+        'client_attention_time',
     ];
 
     protected function casts(): array
@@ -33,8 +39,11 @@ class Client extends Model
             'status' => 'boolean',
             'client_verified_at' => 'datetime',
             'client_date_license' => 'date',
+            'client_max_users' => 'integer',
         ];
     }
+
+    /* ---------------- Relaciones ---------------- */
 
     public function users(): HasMany
     {
@@ -51,11 +60,63 @@ class Client extends Model
         return $this->hasMany(ClientRepository::class, 'client_id');
     }
 
-    // Corregido: en el proyecto CI3 las claves del pivote estaban invertidas.
     public function ebooks(): BelongsToMany
     {
         return $this->belongsToMany(Ebook::class, 't_client_ebook', 'client_id', 'ebook_id')
             ->withPivot('authorized', 'client_ebook_tags', 'client_ebook_categories')
             ->withTimestamps();
+    }
+
+    /* ---------------- Atributos calculados ---------------- */
+
+    /** Logo: URL http(s) o ruta relativa a /public; nunca esquemas raros como javascript: */
+    protected function logoUrl(): Attribute
+    {
+        return Attribute::get(function () {
+            $value = trim((string) $this->client_logo);
+
+            if ($value === '') {
+                return null;
+            }
+
+            return preg_match('#^https?://#i', $value) ? $value : asset(ltrim($value, '/'));
+        });
+    }
+
+    /** Sitio web como enlace seguro: solo http(s); "www.sitio.pe" se completa con https://. */
+    protected function webUrl(): Attribute
+    {
+        return Attribute::get(function () {
+            $value = trim((string) $this->client_weburl);
+
+            if ($value === '') {
+                return null;
+            }
+
+            if (preg_match('#^https?://#i', $value)) {
+                return $value;
+            }
+
+            return preg_match('#^[a-z0-9.-]+\.[a-z]{2,}(/.*)?$#i', $value) ? 'https://' . $value : null;
+        });
+    }
+
+    /** Estado de la licencia según client_date_license: etiqueta, color y días restantes. */
+    protected function licenseStatus(): Attribute
+    {
+        return Attribute::get(function (): array {
+            if (! $this->client_date_license) {
+                return ['label' => 'Sin fecha de vencimiento', 'color' => 'secondary', 'days' => null];
+            }
+
+            $days = (int) now()->startOfDay()->diffInDays($this->client_date_license->copy()->startOfDay(), false);
+
+            return match (true) {
+                $days < 0 => ['label' => 'Vencida', 'color' => 'danger', 'days' => $days],
+                $days === 0 => ['label' => 'Vence hoy', 'color' => 'warning', 'days' => 0],
+                $days <= 30 => ['label' => "Vence en {$days} días", 'color' => 'warning', 'days' => $days],
+                default => ['label' => 'Vigente', 'color' => 'success', 'days' => $days],
+            };
+        });
     }
 }

@@ -29,14 +29,15 @@
             </div>
         </div>
         <div class="col-md-6 col-xl-3">
-            <div class="card bg-light-danger h-100">
+            <a href="{{ route('admin.programs.index') }}" class="card bg-light-danger hover-elevate-up h-100">
                 <div class="card-body">
                     <div class="fs-2hx fw-bolder text-danger">{{ $programs }}</div>
                     <div class="fw-semibold text-gray-700 fs-5">Programas ofertados</div>
                 </div>
-            </div>
+            </a>
         </div>
     </div>
+
 
     <div class="card">
         <div class="card-header">

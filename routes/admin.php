@@ -10,7 +10,7 @@ use App\Http\Controllers\Admin\ProfileController;
 use App\Http\Controllers\Admin\ClientInfoController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
+Route::middleware(['auth', 'prevent-back-history', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
 
     Route::get('/', DashboardController::class)->name('dashboard');
 

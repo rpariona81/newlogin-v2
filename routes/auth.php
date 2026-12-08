@@ -13,7 +13,7 @@ Route::get('/', function () {
     return $guard ? redirect('/' . $guard) : redirect()->route('login');
 })->name('home');
 
-Route::middleware('guest')->group(function () {
+Route::middleware('guest', 'prevent-back-history')->group(function () {
     Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
     Route::post('/login', [AuthenticatedSessionController::class, 'store']);
 
@@ -30,7 +30,7 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])
-    ->middleware('auth')
+    ->middleware('auth', 'prevent-back-history')
     ->name('logout');
 
 /*
@@ -42,6 +42,8 @@ Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])
     Route::get('/', fn () => 'Panel de administración')->name('dashboard');
 });*/
 
-Route::middleware(['auth', 'role:user'])->prefix('user')->name('user.')->group(function () {
+/*Route::middleware(['auth', 'prevent-back-history', 'role:user'])->prefix('user')->name('user.')->group(function () {
     Route::get('/', fn () => 'Panel de usuario')->name('dashboard');
-});
+});*/
+
+

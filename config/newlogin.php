@@ -11,4 +11,9 @@ return [
         'disk' => env('REPOSITORY_DISK', 'local'),   // disco PRIVADO donde se guardan los PDF
         'max_mb' => env('REPOSITORY_MAX_MB', 50),    // tamaño máximo por archivo
     ],
+
+    'catalog' => [
+        'disk' => env('CATALOG_DISK', 'local'),   // disco PRIVADO donde se guardan los PDF
+        'max_mb' => env('CATALOG_MAX_MB', 50),    // tamaño máximo por archivo
+    ],
 ];

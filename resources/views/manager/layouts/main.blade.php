@@ -180,6 +180,17 @@
                                     </div>
                                 @endif
 
+                                @if (Route::has('manager.ebooks.index'))
+                                    <div class="menu-item me-0 me-lg-2">
+                                        <a class="menu-link py-3 {{ request()->routeIs('manager.ebooks.*', 'manager.categories.*') ? 'active' : '' }}"
+                                            href="{{ route('manager.ebooks.index') }}">
+                                            <span class="menu-title">Libros
+                                                <span class="menu-desc">Catálogo global</span>
+                                            </span>
+                                        </a>
+                                    </div>
+                                @endif
+                                
                                 <div class="menu-item me-0 me-lg-2">
                                     <a class="menu-link py-3 {{ request()->routeIs('manager.team.*') ? 'active' : '' }}"
                                         href="{{ route('manager.team.index') }}">

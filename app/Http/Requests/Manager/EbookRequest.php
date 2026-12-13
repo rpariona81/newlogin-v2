@@ -16,6 +16,12 @@ class EbookRequest extends FormRequest
         return true; // protegido por auth:manager
     }
 
+    /** Límite de tamaño del PDF en MB (configurable en config/newlogin.php o .env) */
+    public static function maxMegabytes(): int
+    {
+        return (int) config('newlogin.catalog.max_mb', 50);
+    }
+
     public function rules(): array
     {
         $id = $this->route('ebook');
@@ -39,6 +45,11 @@ class EbookRequest extends FormRequest
             'ebook_available' => ['required', 'boolean'],
             'cover' => ['nullable', 'file', 'mimes:png,jpg,jpeg,webp', 'max:2048', 'dimensions:max_width=4000,max_height=4000'],
             'remove_cover' => ['nullable', 'boolean'],
+            // mimes mira la extensión; mimetypes revisa el contenido real del archivo
+            'ebook_file' => [
+                'nullable', 'file', 'mimes:pdf', 'mimetypes:application/pdf',
+                'max:' . (self::maxMegabytes() * 1024),
+            ],
         ];
     }
 
@@ -60,6 +71,7 @@ class EbookRequest extends FormRequest
             'ebook_tags' => 'etiquetas',
             'catalog_id' => 'categoría',
             'cover' => 'portada',
+            'ebook_file' => 'archivo PDF',
         ];
     }
 
@@ -82,6 +94,11 @@ class EbookRequest extends FormRequest
             'cover.mimes' => 'La portada debe ser una imagen PNG, JPG o WEBP.',
             'cover.max' => 'La portada no puede superar los 2 MB.',
             'cover.dimensions' => 'La portada no puede superar 4000 × 4000 píxeles.',
+            'ebook_file.file' => 'El archivo no es válido.',
+            'ebook_file.mimes' => 'Solo se admiten archivos PDF.',
+            'ebook_file.mimetypes' => 'El archivo no es un PDF válido.',
+            'ebook_file.max' => 'El PDF no puede superar los ' . self::maxMegabytes() . ' MB.',
+            'ebook_file.uploaded' => 'No se pudo subir el archivo: supera el límite que permite el servidor (upload_max_filesize / post_max_size).',
         ];
     }
 }

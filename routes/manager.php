@@ -72,6 +72,8 @@ Route::prefix('manager')->name('manager.')->group(function () {
         Route::get('ebooks', [EbookController::class, 'index'])->name('ebooks.index');
         Route::get('ebooks/create', [EbookController::class, 'create'])->name('ebooks.create');
         Route::post('ebooks', [EbookController::class, 'store'])->name('ebooks.store');
+        Route::get('ebooks/{ebook}/file', [EbookController::class, 'file'])->whereUuid('ebook')->name('ebooks.file');
+        Route::get('ebooks/{ebook}/download', [EbookController::class, 'download'])->whereUuid('ebook')->name('ebooks.download');
         Route::get('ebooks/{ebook}/edit', [EbookController::class, 'edit'])->whereUuid('ebook')->name('ebooks.edit');
         Route::put('ebooks/{ebook}', [EbookController::class, 'update'])->whereUuid('ebook')->name('ebooks.update');
         Route::post('ebooks/{ebook}/toggle', [EbookController::class, 'toggle'])->whereUuid('ebook')->name('ebooks.toggle');

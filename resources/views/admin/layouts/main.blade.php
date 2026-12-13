@@ -75,9 +75,13 @@
                                 </button>
                                 <!--end::Header secondary toggle-->
                                 <a href="{{ route('admin.dashboard') }}" class="d-flex align-items-center">
-                                    <img alt="Logo"
+                                    {{--<img alt="Logo"
                                         src="{{ asset('custom-user/banner_horizontal_transp-Photoroom.png') }}"
+                                        class="h-25px h-lg-30px" />--}}
+                                    <img alt="Logo"
+                                        src="{{ asset(auth()->user()->client()->first()->client_logo) }}"
                                         class="h-25px h-lg-30px" />
+                                        
                                 </a>
                             </div>
                         </div>

@@ -8,10 +8,13 @@ use App\Models\Catalog;
 use App\Models\Ebook;
 use App\Support\PublicImage;
 use App\Support\Tags;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Catálogo global de libros (t_ebooks). Cada institución ve solo los que el gestor le autoriza.
@@ -19,6 +22,11 @@ use Illuminate\View\View;
  */
 class EbookController extends Controller
 {
+    private function disk(): FilesystemAdapter
+    {
+        return Storage::disk(config('newlogin.catalog.disk', 'local'));
+    }
+
     public function index(Request $request): View
     {
         $estado = in_array($request->query('estado'), ['available', 'unavailable'], true) ? $request->query('estado') : 'all';
@@ -45,12 +53,15 @@ class EbookController extends Controller
 
     public function create(): View
     {
-        return view('manager.ebooks.create', ['categories' => Catalog::orderBy('catalog_name')->get(['id', 'catalog_name'])]);
+        return view('manager.ebooks.create', [
+            'categories' => Catalog::orderBy('catalog_name')->get(['id', 'catalog_name']),
+            'maxMb' => EbookRequest::maxMegabytes(),
+        ]);
     }
 
     public function store(EbookRequest $request): RedirectResponse
     {
-        $data = $request->safe()->except(['cover', 'remove_cover']);
+        $data = $request->safe()->except(['cover', 'remove_cover', 'ebook_file']);
         $data['ebook_tags'] = Tags::normalize($data['ebook_tags'] ?? null);
 
         $ebook = new Ebook($data);
@@ -61,7 +72,33 @@ class EbookController extends Controller
             $ebook->ebook_front_page = PublicImage::store($request->file('cover'), 'covers');
         }
 
-        $ebook->save();
+        $newPath = null;
+        if ($request->hasFile('ebook_file')) {
+            $file = $request->file('ebook_file');
+            $newPath = $file->storeAs(
+                'catalog/ebooks',
+                Str::uuid() . '.pdf',
+                ['disk' => config('newlogin.catalog.disk', 'local')]
+            );
+
+            if ($newPath === false) {
+                return back()->withInput()->withErrors(['ebook_file' => 'No se pudo guardar el archivo. Intenta nuevamente.']);
+            }
+
+            $ebook->ebook_file = $newPath;
+            $ebook->ebook_size = (string) $file->getSize();
+            $ebook->ebook_format = 'PDF';
+        }
+
+        try {
+            $ebook->save();
+        } catch (\Throwable $e) {
+            if ($newPath) {
+                $this->disk()->delete($newPath); // no dejar archivos huérfanos si falla la base de datos
+            }
+
+            throw $e;
+        }
 
         return redirect()
             ->route('manager.ebooks.index')
@@ -73,6 +110,7 @@ class EbookController extends Controller
         return view('manager.ebooks.edit', [
             'ebook' => Ebook::findOrFail($ebook),
             'categories' => Catalog::orderBy('catalog_name')->get(['id', 'catalog_name']),
+            'maxMb' => EbookRequest::maxMegabytes(),
         ]);
     }
 
@@ -80,7 +118,7 @@ class EbookController extends Controller
     {
         $target = Ebook::findOrFail($ebook);
 
-        $data = $request->safe()->except(['cover', 'remove_cover']);
+        $data = $request->safe()->except(['cover', 'remove_cover', 'ebook_file']);
         $data['ebook_tags'] = Tags::normalize($data['ebook_tags'] ?? null);
 
         $target->fill($data);
@@ -94,11 +132,68 @@ class EbookController extends Controller
             $target->ebook_front_page = null;
         }
 
-        $target->save();
+        $oldPath = $target->ebook_file;
+        $newPath = null;
+
+        if ($request->hasFile('ebook_file')) {
+            $file = $request->file('ebook_file');
+
+            // Nombre interno aleatorio: nunca se usa el nombre que envía el usuario.
+            $newPath = $file->storeAs(
+                'catalog/ebooks',
+                Str::uuid() . '.pdf',
+                ['disk' => config('newlogin.catalog.disk', 'local')]
+            );
+
+            if ($newPath === false) {
+                return back()->withInput()->withErrors(['ebook_file' => 'No se pudo guardar el archivo. Intenta nuevamente.']);
+            }
+
+            $target->ebook_file = $newPath;
+            $target->ebook_size = (string) $file->getSize();
+            $target->ebook_format = 'PDF';
+        }
+
+        try {
+            $target->save();
+        } catch (\Throwable $e) {
+            if ($newPath) {
+                $this->disk()->delete($newPath); // no dejar archivos huérfanos si falla la base de datos
+            }
+
+            throw $e;
+        }
+
+        if ($newPath && $oldPath && $oldPath !== $newPath) {
+            $this->disk()->delete($oldPath);
+        }
 
         return redirect()
             ->route('manager.ebooks.index')
-            ->with('success', "Se actualizó el libro «{$target->ebook_title}».");
+            ->with('success', $newPath ? "Se actualizó el libro «{$target->ebook_title}» y se reemplazó el archivo." : "Se actualizó el libro «{$target->ebook_title}».");
+    }
+
+    /** PDF en línea (visor). */
+    public function file(string $ebook): StreamedResponse
+    {
+        $ebook = Ebook::findOrFail($ebook);
+        abort_unless($ebook->has_file && $this->disk()->exists($ebook->ebook_file), 404);
+
+        return $this->disk()->response($ebook->ebook_file, $ebook->download_name, [
+            'Content-Type' => 'application/pdf',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
+    public function download(string $ebook): StreamedResponse
+    {
+        $ebook = Ebook::findOrFail($ebook);
+        abort_unless($ebook->has_file && $this->disk()->exists($ebook->ebook_file), 404);
+
+        return $this->disk()->download($ebook->ebook_file, $ebook->download_name, [
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     /** Retira o reactiva un libro. Retirado, deja de verse en TODAS las instituciones (conserva sus autorizaciones). */

@@ -27,13 +27,13 @@ class ClientProfileDemoSeeder extends Seeder
         }
 
         $client->fill([
-            'client_ruc_uid' => $client->client_ruc_uid ?? '20123456789',
-            'client_phone' => '+51 1 555 0100',
+            'client_ruc_uid' => $client->client_ruc_uid ?? '20993456789',
+            'client_phone' => '+51 1 555 4400',
             'client_country' => 'Perú',
             'client_communication' => 'Correo electrónico',
-            'client_weburl' => 'www.ejemplo.edu.pe',
+            'client_weburl' => 'nuevocliente.edu.pe',
             'client_date_license' => now()->addDays(90)->toDateString(),
-            'client_max_users' => 50,
+            'client_max_users' => 100,
             'client_attention_time' => '48 horas',
         ])->save();
 

@@ -60,9 +60,37 @@
     <h5 class="fw-bolder mb-5">Contenido</h5>
     <div class="row g-6 mb-10">
         <div class="col-12">
-            <x-manager.field name="ebook_url" type="url" label="Enlace del archivo (PDF)" :value="$ebook?->ebook_url" maxlength="2048"
+            <x-manager.field name="ebook_url" type="url" label="Enlace del archivo (URL)" :value="$ebook?->ebook_url" maxlength="2048"
                 placeholder="https://…"
-                hint="Dirección http(s) del PDF. Es lo que verán las instituciones en el visor." />
+                hint="Dirección http(s) externa del PDF (opcional si subes un archivo)." />
+        </div>
+
+        <div class="col-12">
+            <label class="form-label fw-semibold">Archivo PDF actual</label>
+            @if ($ebook?->has_file)
+                <div class="mb-4 d-flex flex-wrap align-items-center gap-3">
+                    <a href="{{ route('manager.ebooks.file', $ebook) }}" target="_blank" rel="noopener" class="btn btn-sm btn-light-primary">
+                        Ver PDF
+                    </a>
+                    <a href="{{ route('manager.ebooks.download', $ebook) }}" class="btn btn-sm btn-light-danger">
+                        Descargar PDF
+                    </a>
+                    @if ($ebook->size_human)
+                        <span class="text-muted">{{ $ebook->size_human }}</span>
+                    @endif
+                </div>
+            @else
+                <div class="text-muted mb-4">Todavía no hay un archivo.</div>
+            @endif
+
+            <label for="ebook_file" class="form-label fw-semibold">
+                {{ $ebook?->has_file ? 'Reemplazar archivo PDF' : 'Subir archivo PDF' }}
+                <span class="text-muted fw-normal">(PDF, máximo {{ $maxMb ?? config('newlogin.catalog.max_mb', 50) }} MB)</span>
+            </label>
+            <input type="file" id="ebook_file" name="ebook_file" accept="application/pdf,.pdf"
+                data-max-mb="{{ $maxMb ?? config('newlogin.catalog.max_mb', 50) }}"
+                class="form-control @error('ebook_file') is-invalid @enderror" />
+            <div id="ebook_file_error" class="invalid-feedback d-block" role="alert">@error('ebook_file'){{ $message }}@enderror</div>
         </div>
         <div class="col-12">
             <label for="ebook_details" class="form-label fw-semibold">Descripción</label>
@@ -118,3 +146,22 @@
         <a href="{{ route('manager.ebooks.index') }}" class="btn btn-light">Cancelar</a>
     </div>
 </form>
+
+<script>
+    // Aviso inmediato si el PDF es demasiado grande (el servidor lo vuelve a validar)
+    (function () {
+        const input = document.getElementById('ebook_file');
+        const error = document.getElementById('ebook_file_error');
+        if (!input || !error) return;
+        input.addEventListener('change', function () {
+            const file = input.files[0];
+            const maxMb = Number(input.dataset.maxMb);
+            if (file && file.size > maxMb * 1024 * 1024) {
+                error.textContent = 'El archivo pesa más de ' + maxMb + ' MB. Elige uno más liviano.';
+                input.value = '';
+            } else {
+                error.textContent = '';
+            }
+        });
+    })();
+</script>

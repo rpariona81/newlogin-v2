@@ -10,6 +10,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Number;
+use Illuminate\Support\Str;
 
 class Ebook extends Model
 {
@@ -144,6 +146,23 @@ class Ebook extends Model
     protected function viewerUrl(): Attribute
     {
         return Attribute::get(fn () => $this->publicUrl($this->ebook_url));
+    }
+
+    protected function hasFile(): Attribute
+    {
+        return Attribute::get(fn () => filled($this->ebook_file));
+    }
+
+    /** ebook_size guarda los bytes del PDF */
+    protected function sizeHuman(): Attribute
+    {
+        return Attribute::get(fn () => filled($this->ebook_size) ? Number::fileSize((int) $this->ebook_size, precision: 1) : null);
+    }
+
+    /** Nombre con el que se descarga el PDF (no se expone el nombre interno de almacenamiento). */
+    protected function downloadName(): Attribute
+    {
+        return Attribute::get(fn () => (Str::slug($this->ebook_display ?: $this->ebook_title) ?: 'libro') . '.pdf');
     }
 
     /**

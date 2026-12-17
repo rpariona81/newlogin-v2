@@ -36,6 +36,8 @@
                         <a href="{{ route('manager.password.request') }}" class="link-primary">¿Olvidaste tu contraseña?</a>
                     </div>
 
+                    <x-recaptcha action="manager_login" form="kt_manager_sign_in_form" />
+                    
                     <div class="d-grid mb-10">
                         <button type="submit" id="kt_manager_sign_in_submit" class="btn btn-primary">
                             <span class="indicator-label">Iniciar sesión</span>
@@ -52,5 +54,8 @@
     </div>
     <!--end::Manager sign-in-->
 
-    @include('auth.partials.loading-script', ['formId' => 'kt_manager_sign_in_form', 'buttonId' => 'kt_manager_sign_in_submit'])
+    @include('auth.partials.loading-script', [
+        'formId' => 'kt_manager_sign_in_form',
+        'buttonId' => 'kt_manager_sign_in_submit',
+    ])
 @endsection

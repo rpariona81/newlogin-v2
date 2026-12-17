@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Manager\SlotRequest;
 use App\Models\Client;
 use App\Models\ClientRepository;
+use App\Support\ClientSchema;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,6 +24,13 @@ class ClientSlotController extends Controller
         return ClientRepository::query()->ofClient($client->id);
     }
 
+    private function client(string $client): Client
+    {
+        $institution = Client::findOrFail($client);
+        ClientSchema::setForClient($institution);
+        return $institution;
+    }
+
     private function onlyEmpty(Builder $query): Builder
     {
         return $query->whereNull('repo_title')->whereNull('repo_file');
@@ -30,7 +38,7 @@ class ClientSlotController extends Controller
 
     public function index(Request $request, string $client): View
     {
-        $institution = Client::findOrFail($client);
+        $institution = $this->client($client);
         $estado = in_array($request->query('estado'), ['used', 'empty'], true) ? $request->query('estado') : 'all';
 
         $total = $this->slots($institution)->count();
@@ -60,7 +68,7 @@ class ClientSlotController extends Controller
     /** Agrega N cupos vacíos. */
     public function store(SlotRequest $request, string $client): RedirectResponse
     {
-        $institution = Client::findOrFail($client);
+        $institution = $this->client($client);
         $quantity = (int) $request->validated('quantity');
 
         DB::transaction(function () use ($institution, $quantity) {
@@ -79,7 +87,7 @@ class ClientSlotController extends Controller
     /** Quita hasta N cupos VACÍOS (los más recientes). Los cupos con datos o archivo no se tocan. */
     public function destroyEmpty(SlotRequest $request, string $client): RedirectResponse
     {
-        $institution = Client::findOrFail($client);
+        $institution = $this->client($client);
         $quantity = (int) $request->validated('quantity');
 
         $ids = $this->onlyEmpty($this->slots($institution))
@@ -98,7 +106,7 @@ class ClientSlotController extends Controller
 
     public function destroy(string $client, string $slot): RedirectResponse
     {
-        $institution = Client::findOrFail($client);
+        $institution = $this->client($client);
         $target = $this->slots($institution)->findOrFail($slot);
 
         if (filled($target->repo_title) || filled($target->repo_file)) {

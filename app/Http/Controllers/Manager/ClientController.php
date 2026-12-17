@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Manager;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Manager\ClientRequest;
 use App\Models\Client;
+use App\Support\ClientSchema;
 use App\Support\PublicImage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 /** Instituciones (clientes) de la plataforma. No se eliminan: se suspenden, para conservar su historial. */
@@ -17,12 +19,30 @@ class ClientController extends Controller
     private function counts(): array
     {
         return [
-            'users as admins_count' => fn ($q) => $q->withRole('admin'),
-            'users as users_count' => fn ($q) => $q->withRole('user')->approved()->where('enabled', true),
-            'repositories as slots_total',
-            'repositories as slots_used' => fn ($q) => $q->whereNotNull('repo_file'),
             'ebooks as books_count' => fn ($q) => $q->where('t_client_ebook.authorized', true),
         ];
+    }
+
+    /** Carga conteos de tablas por-schema para un cliente. */
+    private function hydrateSchemaCounts(Client $client): Client
+    {
+        $client->books_count = $client->books_count ?? $client->ebooks()->where('t_client_ebook.authorized', true)->count();
+        if (blank($client->client_schemadb)) {
+            $client->admins_count = 0;
+            $client->users_count = 0;
+            $client->slots_total = 0;
+            $client->slots_used = 0;
+            return $client;
+        }
+
+        ClientSchema::runFor($client, function () use ($client) {
+            $client->admins_count = \App\Models\User::query()->ofClient($client->id)->withRole('admin')->count();
+            $client->users_count = \App\Models\User::query()->ofClient($client->id)->withRole('user')->approved()->where('enabled', true)->count();
+            $client->slots_total = \App\Models\ClientRepository::query()->ofClient($client->id)->count();
+            $client->slots_used = \App\Models\ClientRepository::query()->ofClient($client->id)->whereNotNull('repo_file')->count();
+        });
+
+        return $client;
     }
 
     public function index(Request $request): View
@@ -34,16 +54,19 @@ class ClientController extends Controller
             ->withCount($this->counts())
             ->when($text !== '', function ($query) use ($text) {
                 $like = '%' . $text . '%';
-                $query->where(fn ($w) => $w->where('client_display', 'like', $like)
-                    ->orWhere('client_name', 'like', $like)
-                    ->orWhere('client_subdomain', 'like', $like)
-                    ->orWhere('client_email', 'like', $like));
+                $query->where(fn ($w) => $w->whereLike('client_display', $like, caseSensitive: false)
+                    ->orWhereLike('client_name', $like, caseSensitive: false)
+                    ->orWhereLike('client_subdomain', $like, caseSensitive: false)
+                    ->orWhereLike('client_email', $like, caseSensitive: false));
             })
             ->when($estado === 'active', fn ($query) => $query->where('status', true))
             ->when($estado === 'suspended', fn ($query) => $query->where('status', false))
             ->orderBy('client_display')
             ->paginate(15)
             ->withQueryString();
+
+        $clients->getCollection()->transform(fn ($c) => $this->hydrateSchemaCounts($c));
+        ClientSchema::reset();
 
         return view('manager.clients.index', ['clients' => $clients, 'estado' => $estado]);
     }
@@ -61,7 +84,11 @@ class ClientController extends Controller
             $client->client_logo = PublicImage::store($request->file('logo'), 'logos');
         }
 
-        $client->save();
+        DB::transaction(function () use ($client) {
+            $client->save();
+            // Crea el schema PostgreSQL del cliente y sus tablas base.
+            ClientSchema::provision($client->client_schemadb);
+        });
 
         return redirect()
             ->route('manager.clients.show', $client)
@@ -70,8 +97,12 @@ class ClientController extends Controller
 
     public function show(string $client): View
     {
+        $institution = Client::withCount($this->counts())->findOrFail($client);
+        $this->hydrateSchemaCounts($institution);
+        ClientSchema::reset();
+
         return view('manager.clients.show', [
-            'client' => Client::withCount($this->counts())->findOrFail($client),
+            'client' => $institution,
         ]);
     }
 
@@ -93,7 +124,11 @@ class ClientController extends Controller
             $target->client_logo = null;
         }
 
-        $target->save();
+        DB::transaction(function () use ($target) {
+            $target->save();
+            // Garantiza que el schema (nuevo o existente) esté provisionado.
+            ClientSchema::provision($target->client_schemadb);
+        });
 
         return redirect()
             ->route('manager.clients.show', $target)

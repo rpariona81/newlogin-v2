@@ -48,11 +48,10 @@ class OfferClient extends Model
             return $query;
         }
 
-        $like = '%' . $text . '%';
-
-        return $query->where(function (Builder $q) use ($like) {
-            $q->where('career_offered', 'like', $like)
-                ->orWhere('career_offered_code', 'like', $like);
+        return $query->where(function (Builder $q) use ($text) {
+            $like = '%' . $text . '%';
+            $q->whereLike('career_offered', $like, caseSensitive: false)
+                ->orWhereLike('career_offered_code', $like, caseSensitive: false);
         });
     }
 

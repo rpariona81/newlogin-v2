@@ -31,6 +31,7 @@ class Client extends Model
         'client_communication',
         'client_max_users',
         'client_attention_time',
+        'client_schemadb'
     ];
 
     protected function casts(): array

@@ -23,6 +23,11 @@
             <x-manager.field name="client_subdomain" label="Host de la institución" :value="$client?->client_subdomain" maxlength="255" required
                 hint="Debe coincidir con el host desde el que se registran sus usuarios, sin http:// ni puerto. Ej.: localhost o unap.tudominio.pe" />
         </div>
+        {{--  Definición del esquema de la base de datos --}}
+        <div class="col-12">
+            <x-manager.field name="client_schemadb" label="Esquema de la base de datos" :value="$client?->client_schemadb" maxlength="50"
+                hint="Nombre del esquema en la base de datos (e.g., client_1, client_2)." />
+        </div>
     </div>
 
     <h5 class="fw-bolder mb-5">Contacto</h5>

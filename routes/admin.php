@@ -30,6 +30,8 @@ Route::middleware(['auth', 'prevent-back-history', 'role:admin'])->prefix('admin
     // ----- Catálogo (pegar DENTRO del grupo admin de routes/admin.php) -----
     Route::get('catalog', [CatalogController::class, 'index'])->name('catalog.index');
     Route::get('catalog/{ebook}', [CatalogController::class, 'show'])->whereUuid('ebook')->name('catalog.show');
+    Route::get('catalog/{ebook}/file', [CatalogController::class, 'file'])->whereUuid('ebook')->name('catalog.file');
+    Route::get('catalog/{ebook}/download', [CatalogController::class, 'download'])->whereUuid('ebook')->name('catalog.download');
     Route::get('catalog/{ebook}/edit', [CatalogController::class, 'edit'])->whereUuid('ebook')->name('catalog.edit');
     Route::put('catalog/{ebook}', [CatalogController::class, 'update'])->whereUuid('ebook')->name('catalog.update');
 

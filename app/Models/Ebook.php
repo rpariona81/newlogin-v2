@@ -77,14 +77,13 @@ class Ebook extends Model
             return $query;
         }
 
-        $like = '%' . $text . '%';
-
-        return $query->where(function (Builder $q) use ($like) {
-            $q->where('ebook_title', 'like', $like)
-                ->orWhere('ebook_author', 'like', $like)
-                ->orWhere('ebook_editorial', 'like', $like)
-                ->orWhere('ebook_tags', 'like', $like)
-                ->orWhere('ebook_display', 'like', $like);
+        return $query->where(function (Builder $q) use ($text) {
+            $like = '%' . $text . '%';
+            $q->whereLike('ebook_title', $like, caseSensitive: false)
+                ->orWhereLike('ebook_author', $like, caseSensitive: false)
+                ->orWhereLike('ebook_editorial', $like, caseSensitive: false)
+                ->orWhereLike('ebook_tags', $like, caseSensitive: false)
+                ->orWhereLike('ebook_display', $like, caseSensitive: false);
         });
     }
 

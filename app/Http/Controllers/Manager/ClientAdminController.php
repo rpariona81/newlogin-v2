@@ -7,6 +7,7 @@ use App\Http\Requests\Manager\ClientAdminRequest;
 use App\Models\Client;
 use App\Models\Role;
 use App\Models\User;
+use App\Support\ClientSchema;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,9 +25,16 @@ class ClientAdminController extends Controller
         return User::query()->ofClient($client->id)->withRole('admin');
     }
 
-    public function index(Request $request, string $client): View
+    private function client(string $client): Client
     {
         $institution = Client::findOrFail($client);
+        ClientSchema::setForClient($institution);
+        return $institution;
+    }
+
+    public function index(Request $request, string $client): View
+    {
+        $institution = $this->client($client);
 
         $admins = $this->admins($institution)
             ->search($request->query('q'))
@@ -40,12 +48,14 @@ class ClientAdminController extends Controller
 
     public function create(string $client): View
     {
-        return view('manager.clients.admins.create', ['client' => Client::findOrFail($client)]);
+        $institution = Client::findOrFail($client);
+        ClientSchema::setForClient($institution);
+        return view('manager.clients.admins.create', ['client' => $institution]);
     }
 
     public function store(ClientAdminRequest $request, string $client): RedirectResponse
     {
-        $institution = Client::findOrFail($client);
+        $institution = $this->client($client);
         $hasPassword = $request->filled('password');
 
         $role = Role::where('rolename', 'admin')->firstOrFail();
@@ -79,7 +89,7 @@ class ClientAdminController extends Controller
 
     public function edit(string $client, string $admin): View
     {
-        $institution = Client::findOrFail($client);
+        $institution = $this->client($client);
 
         return view('manager.clients.admins.edit', [
             'client' => $institution,
@@ -89,7 +99,7 @@ class ClientAdminController extends Controller
 
     public function update(ClientAdminRequest $request, string $client, string $admin): RedirectResponse
     {
-        $institution = Client::findOrFail($client);
+        $institution = $this->client($client);
         $target = $this->admins($institution)->findOrFail($admin);
 
         $target->fill($request->validated())->save();
@@ -101,7 +111,8 @@ class ClientAdminController extends Controller
 
     public function enable(string $client, string $admin): RedirectResponse
     {
-        $target = $this->admins(Client::findOrFail($client))->findOrFail($admin);
+        $institution = $this->client($client);
+        $target = $this->admins($institution)->findOrFail($admin);
         $target->enable();
 
         return back()->with('success', "{$target->full_name} fue activado.");
@@ -109,7 +120,8 @@ class ClientAdminController extends Controller
 
     public function disable(string $client, string $admin): RedirectResponse
     {
-        $target = $this->admins(Client::findOrFail($client))->findOrFail($admin);
+        $institution = $this->client($client);
+        $target = $this->admins($institution)->findOrFail($admin);
         $target->disable();
 
         return back()->with('success', "{$target->full_name} fue suspendido.");
@@ -117,7 +129,8 @@ class ClientAdminController extends Controller
 
     public function sendPasswordReset(string $client, string $admin): RedirectResponse
     {
-        $target = $this->admins(Client::findOrFail($client))->findOrFail($admin);
+        $institution = $this->client($client);
+        $target = $this->admins($institution)->findOrFail($admin);
 
         return back()->with($this->sendInvitation($target)
             ? ['success' => "Se envió un enlace de restablecimiento a {$target->email}."]

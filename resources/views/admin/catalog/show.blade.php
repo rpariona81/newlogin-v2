@@ -72,17 +72,33 @@
     </div>
 
     <div class="card">
-        <div class="card-header pt-5 border-0">
-            <h3 class="card-title fw-bolder">Vista del libro</h3>
+        <div class="card-header pt-5 border-0 d-flex justify-content-between align-items-center">
+            <h3 class="card-title fw-bolder mb-0">Vista del libro</h3>
+            @if ($ebook->has_file)
+                <a href="{{ route('admin.catalog.download', $ebook) }}" class="btn btn-sm btn-light-primary">Descargar PDF</a>
+            @elseif ($ebook->viewer_url)
+                <a href="{{ $ebook->viewer_url }}" class="btn btn-sm btn-light-primary" target="_blank" rel="noopener">Abrir en nueva pestaña</a>
+            @endif
         </div>
         <div class="card-body pt-0">
-            @if ($ebook->viewer_url)
-                <object data="{{ $ebook->viewer_url }}" type="application/pdf" class="w-100" style="height: 75vh;">
-                    <p>
-                        Este navegador no puede mostrar el PDF en línea.
-                        <a href="{{ $ebook->viewer_url }}" target="_blank" rel="noopener">Descarga el libro aquí</a>.
-                    </p>
-                </object>
+            @php
+                $viewerUrl = $ebook->has_file ? route('admin.catalog.file', $ebook) : $ebook->viewer_url;
+                $downloadUrl = $ebook->has_file ? route('admin.catalog.download', $ebook) : $ebook->viewer_url;
+            @endphp
+
+            @if ($viewerUrl)
+                <iframe
+                    src="{{ $viewerUrl }}"
+                    class="w-100 border rounded"
+                    style="height: 80vh;"
+                    title="Vista del libro {{ $title }}"
+                    loading="lazy">
+                </iframe>
+                <div class="mt-4">
+                    <a href="{{ $downloadUrl }}" class="btn btn-sm btn-light-primary" @unless($ebook->has_file) target="_blank" rel="noopener" @endunless>
+                        {{ $ebook->has_file ? 'Descargar PDF' : 'Abrir en una pestaña nueva' }}
+                    </a>
+                </div>
             @else
                 <div class="text-muted">Este libro no tiene un archivo disponible.</div>
             @endif

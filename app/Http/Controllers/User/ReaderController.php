@@ -31,6 +31,11 @@ class ReaderController extends Controller
         return Storage::disk(config('newlogin.repository.disk', 'local'));
     }
 
+    private function catalogDisk(): FilesystemAdapter
+    {
+        return Storage::disk(config('newlogin.catalog.disk', 'local'));
+    }
+
     private function readableEbooks(string $clientId): Builder
     {
         return Ebook::query()->forClient($clientId)->where('t_ebooks.ebook_available', true);
@@ -51,6 +56,9 @@ class ReaderController extends Controller
 
         $this->recordView($request, ['ebook_id' => $book->id]);
 
+        $fileUrl = $book->has_file ? route('user.ebooks.file', $book) : $book->viewer_url;
+        $downloadUrl = $book->has_file ? route('user.ebooks.download', $book) : $book->viewer_url;
+
         return view('user.reader', [
             'kindLabel' => 'Libro',
             'title' => $book->ebook_display ?: $book->ebook_title,
@@ -63,9 +71,9 @@ class ReaderController extends Controller
             ],
             'tags' => Tags::split($book->client_tags),
             'description' => $book->details_text,
-            'viewerUrl' => $book->viewer_url,
-            'downloadUrl' => $book->viewer_url,
-            'downloadLabel' => 'Abrir en una pestaña nueva',
+            'viewerUrl' => $fileUrl,
+            'downloadUrl' => $downloadUrl,
+            'downloadLabel' => $book->has_file ? 'Descargar PDF' : 'Abrir en una pestaña nueva',
         ]);
     }
 
@@ -112,6 +120,29 @@ class ReaderController extends Controller
         abort_unless($this->disk()->exists($doc->repo_file), 404);
 
         return $this->disk()->download($doc->repo_file, $doc->download_name, [
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    /** PDF en línea del ebook del catálogo (lo usa el visor). El archivo está en un disco privado. */
+    public function ebookFile(Request $request, string $ebook): StreamedResponse
+    {
+        $book = $this->readableEbooks($request->user()->client_id)->findOrFail($ebook);
+        abort_unless($book->has_file && $this->catalogDisk()->exists($book->ebook_file), 404);
+
+        return $this->catalogDisk()->response($book->ebook_file, $book->download_name, [
+            'Content-Type' => 'application/pdf',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
+    public function ebookDownload(Request $request, string $ebook): StreamedResponse
+    {
+        $book = $this->readableEbooks($request->user()->client_id)->findOrFail($ebook);
+        abort_unless($book->has_file && $this->catalogDisk()->exists($book->ebook_file), 404);
+
+        return $this->catalogDisk()->download($book->ebook_file, $book->download_name, [
             'X-Content-Type-Options' => 'nosniff',
         ]);
     }

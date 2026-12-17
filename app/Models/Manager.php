@@ -50,12 +50,11 @@ class Manager extends Authenticatable
             return $query;
         }
 
-        $like = '%' . $text . '%';
-
-        return $query->where(function (Builder $q) use ($like) {
-            $q->where('firstname', 'like', $like)
-                ->orWhere('lastname', 'like', $like)
-                ->orWhere('email', 'like', $like);
+        return $query->where(function (Builder $q) use ($text) {
+            $like = '%' . $text . '%';
+            $q->whereLike('firstname', $like, caseSensitive: false)
+                ->orWhereLike('lastname', $like, caseSensitive: false)
+                ->orWhereLike('email', $like, caseSensitive: false);
         });
     }
 

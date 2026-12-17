@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Manager;
 
+use App\Rules\RecaptchaV3;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
@@ -18,10 +19,18 @@ class ManagerLoginRequest extends FormRequest
 
     public function rules(): array
     {
-        return [
+        $rules = [
             'email' => ['required', 'string', 'email'],
             'password' => ['required', 'string'],
         ];
+
+        // El captcha se valida junto con el resto del formulario, ANTES de comprobar la contraseña:
+        // un bot sin token ni siquiera llega a consumir el límite de intentos.
+        if (config('services.recaptcha.enabled')) {
+            $rules['recaptcha_token'] = ['required', 'string', new RecaptchaV3('manager_login')];
+        }
+
+        return $rules;
     }
 
     public function messages(): array
@@ -30,6 +39,7 @@ class ManagerLoginRequest extends FormRequest
             'email.required' => 'Ingresa tu correo electrónico.',
             'email.email' => 'Ingresa un correo electrónico válido.',
             'password.required' => 'Ingresa tu contraseña.',
+            'recaptcha_token.required' => 'No pudimos comprobar que eres una persona. Recarga la página e inténtalo de nuevo.',
         ];
     }
 

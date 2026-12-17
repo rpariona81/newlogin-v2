@@ -72,16 +72,15 @@ class ClientRepository extends Model
             return $query;
         }
 
-        $like = '%' . $text . '%';
-
-        return $query->where(function (Builder $q) use ($like) {
-            $q->where('repo_title', 'like', $like)
-                ->orWhere('repo_display', 'like', $like)
-                ->orWhere('repo_author', 'like', $like)
-                ->orWhere('repo_editorial', 'like', $like)
-                ->orWhere('repo_isbn', 'like', $like)
-                ->orWhere('repo_code', 'like', $like)
-                ->orWhere('repo_tags', 'like', $like);
+        return $query->where(function (Builder $q) use ($text) {
+            $like = '%' . $text . '%';
+            $q->whereLike('repo_title', $like, caseSensitive: false)
+                ->orWhereLike('repo_display', $like, caseSensitive: false)
+                ->orWhereLike('repo_author', $like, caseSensitive: false)
+                ->orWhereLike('repo_editorial', $like, caseSensitive: false)
+                ->orWhereLike('repo_isbn', $like, caseSensitive: false)
+                ->orWhereLike('repo_code', $like, caseSensitive: false)
+                ->orWhereLike('repo_tags', $like, caseSensitive: false);
         });
     }
 

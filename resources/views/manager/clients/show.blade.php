@@ -73,6 +73,7 @@
                 @foreach ([
                     'Nombre corto' => $client->client_name,
                     'RUC / Identificador' => $client->client_ruc_uid,
+                    'Schema BD' => $client->client_schemadb,
                     'Teléfono' => $client->client_phone,
                     'País' => $client->client_country,
                     'Comunicación' => $client->client_communication,

@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\PreventBackHistory;
+use App\Http\Middleware\SetClientSchema;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -18,6 +19,13 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => EnsureUserHasRole::class,
             'prevent-back-history' => PreventBackHistory::class,
+            'client.schema' => SetClientSchema::class,
+        ]);
+
+        // Resuelve el schema del cliente por host antes de autenticar/consultar usuarios.
+        // prepend para que corra antes de que la sesión/autenticación consulten t_users.
+        $middleware->web(prepend: [
+            SetClientSchema::class,
         ]);
         // version anterior
         // $middleware->redirectUsersTo('/');   //

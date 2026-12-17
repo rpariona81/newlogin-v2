@@ -31,6 +31,8 @@
                             autofocus />
                     </div>
 
+                    <x-recaptcha action="manager_forgot_password" form="kt_forgot_form" />
+
                     <!--begin::Acciones-->
                     <div class="d-flex flex-wrap justify-content-center gap-4 pb-lg-0">
                         <button type="submit" id="kt_forgot_submit" class="btn btn-primary">

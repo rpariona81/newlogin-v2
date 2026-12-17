@@ -6,9 +6,12 @@ use App\Http\Requests\Admin\UpdateEbookTagsRequest;
 use App\Models\ClientEbook;
 use App\Models\Ebook;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Catálogo del cliente: los libros que la plataforma tiene autorizados para su institución.
@@ -26,6 +29,11 @@ class CatalogController extends AdminController
     private function managedEbooks(): Builder
     {
         return Ebook::query()->forClient($this->clientId());
+    }
+
+    private function catalogDisk(): FilesystemAdapter
+    {
+        return Storage::disk(config('newlogin.catalog.disk', 'local'));
     }
 
     public function index(Request $request): View
@@ -76,5 +84,28 @@ class CatalogController extends AdminController
         return redirect()
             ->route('admin.catalog.show', $book)
             ->with('success', 'Etiquetas actualizadas.');
+    }
+
+    /** PDF en línea del ebook (privado). Solo ebooks autorizados para la institución. */
+    public function file(string $ebook): StreamedResponse
+    {
+        $book = $this->managedEbooks()->findOrFail($ebook);
+        abort_unless($book->has_file && $this->catalogDisk()->exists($book->ebook_file), 404);
+
+        return $this->catalogDisk()->response($book->ebook_file, $book->download_name, [
+            'Content-Type' => 'application/pdf',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
+    public function download(string $ebook): StreamedResponse
+    {
+        $book = $this->managedEbooks()->findOrFail($ebook);
+        abort_unless($book->has_file && $this->catalogDisk()->exists($book->ebook_file), 404);
+
+        return $this->catalogDisk()->download($book->ebook_file, $book->download_name, [
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 }

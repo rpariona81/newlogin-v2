@@ -15,13 +15,14 @@ class PreventBackHistory
      */
     public function handle(Request $request, Closure $next): Response
     {
-        //return $next($request);
         $response = $next($request);
-        
+
         // Add headers to prevent caching of the response
-        // Añadir cabeceras para limpiar la caché del navegador
-        return $response->header('Cache-Control', 'no-cache, no-store, max-age=0, must-revalidate')
-                        ->header('Pragma', 'no-cache')
-                        ->header('Expires', 'Sun, 02 Jan 1990 00:00:00 GMT');
+        // Añadir cabeceras para limpiar la caché del navegador (compatible con StreamedResponse/BinaryFileResponse).
+        $response->headers->set('Cache-Control', 'no-cache, no-store, max-age=0, must-revalidate');
+        $response->headers->set('Pragma', 'no-cache');
+        $response->headers->set('Expires', 'Sun, 02 Jan 1990 00:00:00 GMT');
+
+        return $response;
     }
 }

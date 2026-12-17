@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Manager\Auth;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Auth\ForgotPasswordRequest;
+use App\Http\Requests\Manager\ManagerForgotPasswordRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Password;
 use Illuminate\View\View;
@@ -15,7 +15,7 @@ class PasswordResetLinkController extends Controller
         return view('manager.auth.forgot');
     }
 
-    public function store(ForgotPasswordRequest $request): RedirectResponse
+    public function store(ManagerForgotPasswordRequest $request): RedirectResponse
     {
         $status = Password::broker('managers')->sendResetLink($request->only('email'));
 

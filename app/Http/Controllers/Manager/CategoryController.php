@@ -20,8 +20,8 @@ class CategoryController extends Controller
         $categories = Catalog::query()
             ->withCount('ebooks')
             ->when($text !== '', fn ($q) => $q->where(fn ($w) => $w
-                ->where('catalog_name', 'like', '%' . $text . '%')
-                ->orWhere('catalog_code', 'like', '%' . $text . '%')))
+                ->whereLike('catalog_name', '%' . $text . '%', caseSensitive: false)
+                ->orWhereLike('catalog_code', '%' . $text . '%', caseSensitive: false)))
             ->orderBy('catalog_name')
             ->paginate(15)
             ->withQueryString();

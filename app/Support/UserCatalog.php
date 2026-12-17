@@ -44,7 +44,7 @@ class UserCatalog
             $query->where(function ($q) use ($like) {
                 foreach (['e.ebook_title', 'e.ebook_display', 'e.ebook_author', 'e.ebook_code',
                     'e.ebook_isbn', 'e.ebook_editorial', 'ce.client_ebook_tags'] as $column) {
-                    $q->orWhere($column, 'like', $like);
+                    $q->orWhereLike($column, $like, caseSensitive: false);
                 }
             });
         }
@@ -75,7 +75,7 @@ class UserCatalog
             $query->where(function ($q) use ($like) {
                 foreach (['r.repo_title', 'r.repo_display', 'r.repo_author', 'r.repo_code',
                     'r.repo_isbn', 'r.repo_editorial', 'r.repo_tags'] as $column) {
-                    $q->orWhere($column, 'like', $like);
+                    $q->orWhereLike($column, $like, caseSensitive: false);
                 }
             });
         }

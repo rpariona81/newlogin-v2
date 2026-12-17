@@ -12,6 +12,8 @@ Route::middleware(['auth', 'role:user'])->prefix('user')->name('user.')->group(f
 
     // Libros del catálogo global autorizados para la institución
     Route::get('ebooks/{ebook}', [ReaderController::class, 'showEbook'])->whereUuid('ebook')->name('ebooks.show');
+    Route::get('ebooks/{ebook}/file', [ReaderController::class, 'ebookFile'])->whereUuid('ebook')->name('ebooks.file');
+    Route::get('ebooks/{ebook}/download', [ReaderController::class, 'ebookDownload'])->whereUuid('ebook')->name('ebooks.download');
 
     // Documentos del repositorio de la institución
     Route::get('documents/{repository}', [ReaderController::class, 'showDocument'])->whereUuid('repository')->name('documents.show');

@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Str;
 
 class User extends Authenticatable
 {
@@ -181,5 +182,28 @@ class User extends Authenticatable
     public function disable(): bool
     {
         return $this->forceFill(['enabled' => false])->save();
+    }
+
+    /**
+     * Get the user's initials.
+     */
+    public function initials(): string
+    {
+        return Str::of($this->shortName())
+            ->explode(' ')
+            ->filter()
+            ->map(fn (string $name) => Str::of($name)->substr(0, 1)->upper())
+            ->implode('');
+    }
+
+    /**
+     * Get the user's short name (first name and first last name).
+     */
+    public function shortName(): string
+    {
+        $first = explode(' ', trim((string) $this->firstname))[0] ?? '';
+        $last = explode(' ', trim((string) $this->lastname))[0] ?? '';
+
+        return trim($first.' '.$last);
     }
 }

@@ -63,6 +63,32 @@ class Manager extends Authenticatable
         return Attribute::get(fn () => trim($this->firstname . ' ' . $this->lastname));
     }
 
+    /**
+     * Get the user's initials.
+     */
+    public function initials(): string
+    {
+        $first = trim((string) $this->firstname);
+        $last = trim((string) $this->lastname);
+        $name = trim(($first ? $first[0] : '') . ' ' . ($last ? $last[0] : ''));
+
+        return collect(explode(' ', $name))
+            ->filter()
+            ->map(fn (string $part) => mb_strtoupper(mb_substr($part, 0, 1)))
+            ->implode('');
+    }
+
+    /**
+     * Get the user's short name (first name and first last name).
+     */
+    public function shortName(): string
+    {
+        $first = explode(' ', trim((string) $this->firstname))[0] ?? '';
+        $last = explode(' ', trim((string) $this->lastname))[0] ?? '';
+
+        return trim($first . ' ' . $last);
+    }
+
     public function enable(): bool
     {
         return $this->forceFill(['enabled' => true])->save();

@@ -92,13 +92,15 @@
                                     data-kt-menu-placement="bottom-end">
                                     <div
                                         class="d-none d-md-flex flex-column align-items-end justify-content-center me-2 me-md-4">
-                                        <span class="text-dark fs-8 fw-bold lh-1 mb-1">{{ auth('manager')->user()->full_name }}</span>
+                                        <span class="text-dark fs-8 fw-bold lh-1 mb-1">{{ auth('manager')->user()->shortName() }}</span>
                                         <span class="text-dark fs-8 opacity-75 fw-semibold lh-1">
                                             Super administrador
                                         </span>
                                     </div>
-                                    <div class="symbol symbol-30px symbol-md-40px">
-                                        <img src="{{ asset($assets . '/media/avatars/300-1.jpg') }}" alt="Avatar" />
+                                    <div class="symbol symbol-circle symbol-30px symbol-md-40px">
+                                        <span class="symbol-label bg-primary text-inverse-primary fw-bold fs-6">
+                                            {{ auth('manager')->user()->initials() }}
+                                        </span>
                                     </div>
                                 </div>
                                 <!--end::User info-->
@@ -107,12 +109,14 @@
                                     data-kt-menu="true">
                                     <div class="menu-item px-3">
                                         <div class="menu-content d-flex align-items-center px-3">
-                                            <div class="symbol symbol-50px me-5">
-                                                <img alt="Avatar" src="{{ asset($assets . '/media/avatars/300-1.jpg') }}" />
+                                            <div class="symbol symbol-circle symbol-50px me-5">
+                                                <span class="symbol-label bg-primary text-inverse-primary fw-bold fs-4">
+                                                    {{ auth('manager')->user()->initials() }}
+                                                </span>
                                             </div>
                                             <div class="d-flex flex-column">
                                                 <div class="fw-bold d-flex align-items-center fs-5">
-                                                    {{ auth('manager')->user()->full_name }}
+                                                    {{ auth('manager')->user()->shortName() }}
                                                 </div>
                                                 <span class="fw-semibold text-muted fs-7">{{ auth('manager')->user()->email }}</span>
                                             </div>
